@@ -218,6 +218,12 @@ export function buildZaloMessage(room: Room, state: RentalState): string {
 /** Tính toán số liệu tổng hợp toàn nhà trọ trong tháng */
 export function calcBillingSummary(state: RentalState): BillingSummary {
   let due = 0;
+  let debtDue = 0;
+  let monthDue = 0;
+  let rentTotal = 0;
+  let electricTotal = 0;
+  let waterWifiTotal = 0;
+  let extraTotal = 0;
   let paid = 0;
   let waitingCount = 0;
   let validCount = 0;
@@ -229,9 +235,22 @@ export function calcBillingSummary(state: RentalState): BillingSummary {
       waitingCount++;
       continue;
     }
-    const roomTotal = calcRoomTotal(room, state.price);
+    const roomRent = Number(room.rent);
+    const roomElec = calcElectricityCost(room, state.price);
+    const roomWaterWifi = Number(room.water) + Number(room.wifi);
+    const roomExtra = Number(room.extra) + Number(room.adj);
+    const roomDebt = Number(room.debt);
+    const roomMonthDue = roomRent + roomElec + roomWaterWifi + roomExtra;
+    const roomTotal = roomMonthDue + roomDebt;
     const roomPaid = Number(room.paid);
+
     validCount++;
+    rentTotal += roomRent;
+    electricTotal += roomElec;
+    waterWifiTotal += roomWaterWifi;
+    extraTotal += roomExtra;
+    debtDue += roomDebt;
+    monthDue += roomMonthDue;
     due += roomTotal;
     paid += roomPaid;
     if (roomPaid >= roomTotal) {
@@ -243,6 +262,12 @@ export function calcBillingSummary(state: RentalState): BillingSummary {
 
   return {
     due,
+    debtDue,
+    monthDue,
+    rentTotal,
+    electricTotal,
+    waterWifiTotal,
+    extraTotal,
     paid,
     remaining: due - paid,
     waitingCount,

@@ -85,49 +85,108 @@ export function SummaryStrip({
         </label>
       </nav>
 
-      {/* Dải 4 chỉ số tài chính */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border border-[var(--border-line)] bg-[var(--surface-card)] p-4 sm:grid-cols-4 sm:p-5">
+      {/* Dải chỉ số tài chính (3 cột cân đối, xếp dọc gọn gàng) */}
+      <div className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-xl border border-[var(--border-line)] bg-[var(--surface-card)] p-4 sm:grid-cols-3 sm:p-5">
+        {/* Cột 1: Phải thu */}
         <div>
           <div className="text-xs font-medium text-[var(--text-muted)]">
             Phải thu
           </div>
-          <div className="font-numeric mt-1 text-lg font-semibold text-[var(--text-primary)] sm:text-xl">
-            {formatVnd(summary.due)}
+          <div className="font-numeric mt-1.5 space-y-1 text-xs">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Còn nợ</span>
+              <span
+                className={
+                  summary.debtDue > 0
+                    ? 'font-medium text-[var(--warning)]'
+                    : 'text-[var(--text-primary)]'
+                }
+              >
+                {formatVnd(summary.debtDue)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Tháng này</span>
+              <span className="text-[var(--text-primary)]">
+                {formatVnd(summary.monthDue)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-t border-[var(--border-line)] pt-1">
+              <span className="font-semibold text-[var(--text-primary)]">Tổng</span>
+              <span className="text-sm font-semibold text-[var(--text-primary)] sm:text-base">
+                {formatVnd(summary.due)}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="sm:border-l sm:border-[var(--border-line)] sm:pl-6">
+        {/* Cột 2: Chi tiết tháng này */}
+        <div className="border-t border-[var(--border-line)] pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
           <div className="text-xs font-medium text-[var(--text-muted)]">
-            Đã thu
+            Chi tiết tháng này
           </div>
-          <div className="font-numeric mt-1 text-lg font-semibold text-[var(--accent)] sm:text-xl">
-            {formatVnd(summary.paid)}
+          <div className="font-numeric mt-1.5 space-y-1 text-xs">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Phòng</span>
+              <span className="text-[var(--text-primary)]">
+                {formatVnd(summary.rentTotal)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Điện</span>
+              <span className="text-[var(--text-primary)]">
+                {formatVnd(summary.electricTotal)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Nước & Wifi</span>
+              <span className="text-[var(--text-primary)]">
+                {formatVnd(summary.waterWifiTotal)}
+              </span>
+            </div>
+            {summary.extraTotal !== 0 && (
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[var(--text-secondary)]">Phát sinh</span>
+                <span className="text-[var(--text-primary)]">
+                  {formatVnd(summary.extraTotal)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="sm:border-l sm:border-[var(--border-line)] sm:pl-6">
-          <div className="text-xs font-medium text-[var(--text-muted)]">
-            Còn lại chưa thu
-          </div>
-          <div
-            className={`font-numeric mt-1 text-lg font-semibold sm:text-xl ${
-              summary.remaining > 0
-                ? 'text-[var(--warning)]'
-                : 'text-[var(--text-primary)]'
-            }`}
-          >
-            {formatVnd(summary.remaining)}
-          </div>
-        </div>
-
-        <div className="sm:border-l sm:border-[var(--border-line)] sm:pl-6">
+        {/* Cột 3: Tiến độ thu */}
+        <div className="border-t border-[var(--border-line)] pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
           <div className="text-xs font-medium text-[var(--text-muted)]">
             Tình trạng thu
           </div>
-          <div className="font-numeric mt-1 text-lg font-semibold text-[var(--text-primary)] sm:text-xl">
-            {summary.debtCount === 0 && summary.waitingCount === 0
-              ? 'Đã thu đủ'
-              : `${formatNumber(summary.debtCount)} phòng nợ`}
+          <div className="font-numeric mt-1.5 space-y-1 text-xs">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Đã thu</span>
+              <span className="font-medium text-[var(--accent)]">
+                {formatVnd(summary.paid)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Còn lại chưa thu</span>
+              <span
+                className={
+                  summary.remaining > 0
+                    ? 'font-medium text-[var(--warning)]'
+                    : 'text-[var(--text-primary)]'
+                }
+              >
+                {formatVnd(summary.remaining)}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-3 border-t border-[var(--border-line)] pt-1">
+              <span className="font-semibold text-[var(--text-primary)]">Trạng thái</span>
+              <span className="text-sm font-semibold text-[var(--text-primary)] sm:text-base">
+                {summary.debtCount === 0 && summary.waitingCount === 0
+                  ? 'Đã thu đủ'
+                  : `${formatNumber(summary.debtCount)} phòng nợ`}
+              </span>
+            </div>
           </div>
         </div>
       </div>

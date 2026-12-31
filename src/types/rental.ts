@@ -91,6 +91,12 @@ export interface InvoiceLine {
 /** Tổng hợp tài chính toàn nhà trọ trong tháng */
 export interface BillingSummary {
   due: number;
+  debtDue: number;
+  monthDue: number;
+  rentTotal: number;
+  electricTotal: number;
+  waterWifiTotal: number;
+  extraTotal: number;
   paid: number;
   remaining: number;
   waitingCount: number;
