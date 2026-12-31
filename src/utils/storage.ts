@@ -186,7 +186,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
 export async function downloadStandaloneHtml(): Promise<boolean> {
   const filename = 'Tinh_tien_tro_B65.html';
   try {
-    const response = await fetch(`/${filename}`);
+    const response = await fetch(`${import.meta.env.BASE_URL}${filename}`);
     if (!response.ok) throw new Error('Không tải được file');
     const htmlContent = await response.text();
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
