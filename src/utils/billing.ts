@@ -198,10 +198,10 @@ export function buildZaloMessage(room: Room, state: RentalState): string {
 
   const extraLines: string[] = [];
   if (Number(room.debt) !== 0) {
-    extraLines.push(`• Còn thiếu tháng trước: ${formatVnd(room.debt)}`);
+    extraLines.push(`• Còn nợ: ${formatVnd(room.debt)}`);
   }
   if (Number(room.adj) !== 0) {
-    extraLines.push(`• Tăng giảm: ${formatVnd(room.adj)}`);
+    extraLines.push(`• Phát sinh: ${formatVnd(room.adj)}`);
   }
   const noteText = (room.note ?? '').trim();
   if (noteText) {

@@ -172,9 +172,9 @@ export function drawInvoiceCanvas(
   const subtotal = calcMonthSubtotal(room, state.price);
   const total = calcRoomTotal(room, state.price);
   const summaryRows: Array<{ label: string; value: number }> = [
-    { label: 'Còn thiếu tháng trước', value: Number(room.debt) },
-    { label: 'Tăng giảm', value: Number(room.adj) },
-    { label: 'Phải trả tháng này', value: subtotal },
+    { label: 'Còn nợ', value: Number(room.debt) },
+    { label: 'Phát sinh', value: Number(room.adj) },
+    { label: 'Tháng này', value: subtotal },
   ];
 
   summaryRows.forEach((row, index) => {
@@ -190,7 +190,7 @@ export function drawInvoiceCanvas(
     });
   });
 
-  // Mục ghi chú ngay dưới "Phải trả tháng này" (chỉ hiện khi có nội dung)
+  // Mục ghi chú ngay dưới "Tháng này" (chỉ hiện khi có nội dung)
   if (noteLines.length > 0) {
     const noteStartY = 628 + 3 * 48;
     drawText('Ghi chú:', 48, noteStartY, {
