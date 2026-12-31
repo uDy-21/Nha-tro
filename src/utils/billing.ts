@@ -153,7 +153,7 @@ export function calcRoomRemaining(room: Room, defaultPrice: number): number {
   return calcRoomTotal(room, defaultPrice) - Number(room.paid);
 }
 
-/** Danh sách 5 khoản thu chính hiển thị trên hóa đơn */
+/** Danh sách 4 khoản thu chính hiển thị trên hóa đơn */
 export function getInvoiceLines(room: Room, defaultPrice: number): InvoiceLine[] {
   const oldMeter = room.old === '' ? 0 : Number(room.old);
   const newMeter = room.new === '' ? oldMeter : Number(room.new);
@@ -179,11 +179,6 @@ export function getInvoiceLines(room: Room, defaultPrice: number): InvoiceLine[]
       detail: '',
       amount: Number(room.wifi),
     },
-    {
-      label: 'Phát sinh',
-      detail: '',
-      amount: Number(room.extra),
-    },
   ];
 }
 
@@ -200,8 +195,9 @@ export function buildZaloMessage(room: Room, state: RentalState): string {
   if (Number(room.debt) !== 0) {
     extraLines.push(`• Còn nợ: ${formatVnd(room.debt)}`);
   }
-  if (Number(room.adj) !== 0) {
-    extraLines.push(`• Phát sinh: ${formatVnd(room.adj)}`);
+  const extraAmount = Number(room.extra) + Number(room.adj);
+  if (extraAmount !== 0) {
+    extraLines.push(`• Phát sinh: ${formatVnd(extraAmount)}`);
   }
   const noteText = (room.note ?? '').trim();
   if (noteText) {

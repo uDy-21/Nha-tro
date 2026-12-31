@@ -65,7 +65,7 @@ export function drawInvoiceCanvas(
   const extraOffset =
     noteLines.length > 0 ? 48 + (noteLines.length - 1) * noteLineHeight : 0;
 
-  const canvasHeight = 1290 + extraOffset;
+  const canvasHeight = 1238 + extraOffset;
   canvas.width = 900;
   canvas.height = canvasHeight;
 
@@ -150,7 +150,7 @@ export function drawInvoiceCanvas(
   });
   drawLine(294);
 
-  // Các dòng khoản thu
+  // Các dòng khoản thu (4 khoản: Phòng, Điện, Nước, Wifi)
   const invoiceLines = getInvoiceLines(room, state.price);
   invoiceLines.forEach((line, index) => {
     const rowY = 344 + index * 52;
@@ -168,17 +168,19 @@ export function drawInvoiceCanvas(
     drawLine(rowY + 18, '#e3e6e0', 1);
   });
 
-  // Phần tổng kết
-  const subtotal = calcMonthSubtotal(room, state.price);
+  // Phần tổng kết (gộp room.extra cũ nếu có vào dòng Phát sinh để không mất số liệu)
+  const extraAmount = Number(room.extra) + Number(room.adj);
+  const coreMonthSubtotal = calcMonthSubtotal(room, state.price) - Number(room.extra);
   const total = calcRoomTotal(room, state.price);
+  const summaryStartY = 576;
   const summaryRows: Array<{ label: string; value: number }> = [
     { label: 'Còn nợ', value: Number(room.debt) },
-    { label: 'Phát sinh', value: Number(room.adj) },
-    { label: 'Tháng này', value: subtotal },
+    { label: 'Phát sinh', value: extraAmount },
+    { label: 'Tháng này', value: coreMonthSubtotal },
   ];
 
   summaryRows.forEach((row, index) => {
-    const rowY = 628 + index * 48;
+    const rowY = summaryStartY + index * 48;
     drawText(row.label, 48, rowY, {
       size: 26,
       color: '#3b433e',
@@ -192,7 +194,7 @@ export function drawInvoiceCanvas(
 
   // Mục ghi chú ngay dưới "Tháng này" (chỉ hiện khi có nội dung)
   if (noteLines.length > 0) {
-    const noteStartY = 628 + 3 * 48;
+    const noteStartY = summaryStartY + 3 * 48;
     drawText('Ghi chú:', 48, noteStartY, {
       size: 24,
       bold: true,
@@ -208,7 +210,7 @@ export function drawInvoiceCanvas(
   }
 
   // Dòng TỔNG CỘNG
-  const totalY = 628 + 3 * 48 + extraOffset;
+  const totalY = summaryStartY + 3 * 48 + extraOffset;
   ctx.fillStyle = '#f0f6f3';
   ctx.fillRect(48, totalY - 38, 804, 56);
   drawText('TỔNG CỘNG', 64, totalY, {
@@ -223,7 +225,7 @@ export function drawInvoiceCanvas(
     color: '#17684a',
   });
 
-  drawLine(808 + extraOffset);
+  drawLine(756 + extraOffset);
 
   // Thông tin chuyển khoản & mã QR
   const bankDetails = [
@@ -232,7 +234,7 @@ export function drawInvoiceCanvas(
     `Ngân hàng: ${state.bank}`,
   ];
   bankDetails.forEach((line, index) => {
-    drawText(line, 48, 862 + extraOffset + index * 46, {
+    drawText(line, 48, 810 + extraOffset + index * 46, {
       size: 25,
       bold: index === 1,
       color: '#1c211d',
@@ -241,16 +243,16 @@ export function drawInvoiceCanvas(
   });
 
   if (qrImage && qrImage.complete && qrImage.naturalWidth > 0) {
-    ctx.drawImage(qrImage, 566, 824 + extraOffset, 286, 308);
+    ctx.drawImage(qrImage, 566, 772 + extraOffset, 286, 308);
   }
 
   // Chữ ký cuối phiếu
-  drawText('Quản lý trọ', 200, 1152 + extraOffset, {
+  drawText('Quản lý trọ', 200, 1100 + extraOffset, {
     size: 24,
     align: 'center',
     color: '#5a645d',
   });
-  drawText('Đại diện thuê', 709, 1152 + extraOffset, {
+  drawText('Đại diện thuê', 709, 1100 + extraOffset, {
     size: 24,
     align: 'center',
     color: '#5a645d',

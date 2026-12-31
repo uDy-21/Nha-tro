@@ -95,6 +95,32 @@ export function BillingView({
     });
   };
 
+  const handleTableKeyDown = (e: React.KeyboardEvent<HTMLTableSectionElement>) => {
+    const isTab = e.key === 'Tab';
+    const isEnter = e.key === 'Enter';
+    if (!isTab && !isEnter) return;
+
+    const target = e.target as HTMLElement;
+    const col = target.getAttribute('data-col');
+    if (!col) return;
+
+    const columnInputs = Array.from(
+      e.currentTarget.querySelectorAll<HTMLInputElement>(
+        `input[data-col="${col}"]:not(:disabled)`
+      )
+    );
+    const currentIdx = columnInputs.indexOf(target as HTMLInputElement);
+    if (currentIdx === -1) return;
+
+    const step = e.shiftKey ? -1 : 1;
+    const nextInput = columnInputs[currentIdx + step];
+    if (!nextInput) return;
+
+    e.preventDefault();
+    nextInput.focus();
+    nextInput.select();
+  };
+
   return (
     <div className="space-y-5">
       <SummaryStrip
@@ -186,7 +212,7 @@ export function BillingView({
                   <th className="py-3 pl-1.5 pr-3 text-right">Trạng thái</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody onKeyDown={handleTableKeyDown}>
                 {filteredRows.length === 0 ? (
                   <tr>
                     <td
@@ -274,6 +300,7 @@ export function BillingView({
                         >
                           <FormattedNumberInput
                             disabled={isLocked}
+                            dataCol="new"
                             ariaLabel={`Số điện mới phòng ${room.room}`}
                             value={room.new}
                             showZero
@@ -336,6 +363,7 @@ export function BillingView({
                             {showPaidInput && (
                               <FormattedNumberInput
                                 disabled={isLocked}
+                                dataCol="paid"
                                 value={room.paid}
                                 placeholder="Số (k)"
                                 ariaLabel={`Số tiền đã đóng phòng ${room.room}`}
@@ -359,6 +387,7 @@ export function BillingView({
                           <FormattedNumberInput
                             allowNegative
                             disabled={isLocked}
+                            dataCol="adj"
                             ariaLabel={`Phí tăng giảm phòng ${room.room}`}
                             value={room.adj}
                             placeholder="0"
@@ -382,6 +411,7 @@ export function BillingView({
                           <input
                             type="text"
                             disabled={isLocked}
+                            data-col="note"
                             aria-label={`Ghi chú phí phòng ${room.room}`}
                             value={room.note || ''}
                             placeholder="Ghi chú"

@@ -16,6 +16,7 @@ interface FormattedNumberInputProps {
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
+  dataCol?: string;
   onFocus?: () => void;
 }
 
@@ -76,6 +77,7 @@ export function FormattedNumberInput({
   placeholder,
   ariaLabel,
   className,
+  dataCol,
   onFocus,
 }: FormattedNumberInputProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -165,6 +167,7 @@ export function FormattedNumberInput({
       inputMode={allowDecimal ? 'decimal' : 'numeric'}
       disabled={disabled}
       aria-label={ariaLabel}
+      data-col={dataCol}
       placeholder={placeholder}
       value={displayValue}
       onFocus={onFocus}
