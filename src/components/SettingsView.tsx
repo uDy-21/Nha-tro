@@ -1,12 +1,8 @@
-import { useState } from 'react';
-import { Copy, Download, FileCode2, RotateCcw, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Download, RotateCcw, Upload } from 'lucide-react';
 import { VIETQR_IMAGE_URL } from '../data/initialData';
 import type { MonthlyBook, RentalState } from '../types/rental';
-import {
-  copyTextToClipboard,
-  downloadStandaloneHtml,
-  toMonthlyBook,
-} from '../utils/storage';
+import { toMonthlyBook } from '../utils/storage';
 
 interface SettingsViewProps {
   state: RentalState;
@@ -29,22 +25,10 @@ export function SettingsView({
   onRestoreBook,
   onResetDefault,
 }: SettingsViewProps) {
-  const [backupText, setBackupText] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [statusTone, setStatusTone] = useState<'normal' | 'warn'>('normal');
   const [confirmReset, setConfirmReset] = useState(false);
-
-  const handleCopyBackup = async () => {
-    const serialized = JSON.stringify(book);
-    setBackupText(serialized);
-    const copied = await copyTextToClipboard(serialized);
-    setStatusTone(copied ? 'normal' : 'warn');
-    setStatusMessage(
-      copied
-        ? 'Đã copy bản sao lưu.'
-        : 'Chưa tự copy được, hãy bôi đen và sao chép nội dung ở ô bên dưới.'
-    );
-  };
 
   const handleDownloadBackup = () => {
     const serialized = JSON.stringify(book, null, 2);
@@ -59,19 +43,24 @@ export function SettingsView({
     setStatusMessage('Đã tải file sao lưu JSON.');
   };
 
-  const handleRestore = () => {
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
     try {
-      const parsed = JSON.parse(backupText) as unknown;
+      const text = await file.text();
+      const parsed = JSON.parse(text) as unknown;
       const normalized = toMonthlyBook(parsed);
       onRestoreBook(normalized);
       setStatusTone('normal');
       setStatusMessage(
-        `Đã khôi phục thành công (${normalized.months.length} tháng).`
+        `Đã khôi phục từ "${file.name}" (${normalized.months.length} tháng).`
       );
     } catch {
       setStatusTone('warn');
       setStatusMessage(
-        'Bản sao lưu không hợp lệ. Vui lòng kiểm tra lại nội dung JSON.'
+        'File JSON không hợp lệ. Vui lòng chọn đúng file sao lưu.'
       );
     }
   };
@@ -156,17 +145,8 @@ export function SettingsView({
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={handleCopyBackup}
-                className="flex min-h-[40px] cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-contrast)] transition-colors hover:bg-[var(--accent-hover)]"
-              >
-                <Copy className="h-4 w-4" aria-hidden="true" />
-                <span>Copy bản sao lưu</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={handleDownloadBackup}
-                className="flex min-h-[40px] cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-[var(--border-line)] bg-[var(--surface-card)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-subtle)]"
+                className="flex min-h-[40px] cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-contrast)] transition-colors hover:bg-[var(--accent-hover)]"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Tải file JSON</span>
@@ -174,38 +154,22 @@ export function SettingsView({
 
               <button
                 type="button"
-                onClick={handleRestore}
+                onClick={() => fileInputRef.current?.click()}
                 className="flex min-h-[40px] cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-[var(--accent)] bg-[var(--surface-card)] px-4 py-2 text-sm font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent-soft)]"
               >
                 <Upload className="h-4 w-4" aria-hidden="true" />
-                <span>Khôi phục từ ô dưới</span>
+                <span>Nhập file JSON</span>
               </button>
 
-              <button
-                type="button"
-                onClick={async () => {
-                  const ok = await downloadStandaloneHtml();
-                  setStatusTone(ok ? 'normal' : 'warn');
-                  setStatusMessage(
-                    ok
-                      ? 'Đã tải file Tinh_tien_tro_B65.html (mở trực tiếp offline trên mọi trình duyệt).'
-                      : 'Không tải được file HTML, vui lòng thử lại.'
-                  );
-                }}
-                className="flex min-h-[40px] cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border border-[var(--border-line)] bg-[var(--surface-card)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-subtle)]"
-              >
-                <FileCode2 className="h-4 w-4" aria-hidden="true" />
-                <span>Tải file HTML độc lập</span>
-              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportFile}
+                className="hidden"
+                aria-label="Chọn file sao lưu JSON"
+              />
             </div>
-
-            <textarea
-              rows={4}
-              value={backupText}
-              onChange={(e) => setBackupText(e.target.value)}
-              placeholder="Dán nội dung bản sao lưu JSON vào đây rồi bấm Khôi phục..."
-              className="font-numeric mt-3 w-full rounded-lg border border-[var(--border-line)] bg-[var(--surface-canvas)] p-3 text-xs leading-relaxed text-[var(--text-primary)] placeholder:font-sans placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20"
-            />
 
             {statusMessage && (
               <p

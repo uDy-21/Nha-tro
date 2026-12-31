@@ -106,9 +106,6 @@ export function BillingView({
         onPrevMonth={onPrevMonth}
         onNextMonth={onNextMonth}
         onToggleClosed={handleToggleClosed}
-        onMessage={(text, isWarning = false) =>
-          setBannerMessage({ text, isWarning })
-        }
       />
 
       {bannerMessage && (
