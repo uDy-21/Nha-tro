@@ -27,6 +27,7 @@ export const DEFAULT_ROOM_EXTRAS: Record<
 
 /** Dữ liệu khởi tạo ban đầu cho nhà trọ B65 (tháng 11/2026) */
 export const INITIAL_STATE: RentalState = {
+  houseName: 'Phòng trọ B65',
   m: 11,
   y: 2026,
   price: 4,

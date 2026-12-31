@@ -63,12 +63,14 @@ export function normalizeMonth(raw: Partial<RentalState>): RentalState {
   }
 
   return {
+    houseName: String(raw.houseName ?? '').trim() || 'Phòng trọ B65',
     m: Number(raw.m) || 1,
     y: Number(raw.y) || new Date().getFullYear(),
     price: Number(raw.price) || 4,
     owner: String(raw.owner ?? ''),
     acc: String(raw.acc ?? ''),
     bank: String(raw.bank ?? ''),
+    qrCode: raw.qrCode === undefined ? undefined : String(raw.qrCode),
     closed: Boolean(raw.closed),
     rooms: raw.rooms.map((r) => normalizeRoom(r)),
   };

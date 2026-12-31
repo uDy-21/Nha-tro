@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronDown, Plus, Search, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronDown, GripVertical, Plus, Search, Trash2 } from 'lucide-react';
 import type { Room } from '../types/rental';
 import { formatDecimalNumber, formatNumber } from '../utils/billing';
 import { FormattedNumberInput } from './FormattedNumberInput';
@@ -8,8 +8,23 @@ interface TenantsViewProps {
   rooms: Room[];
   defaultPrice: number;
   onUpdateRoom: (roomNumber: number, patch: Partial<Room>) => void;
+  onReorderRooms: (fromIndex: number, toIndex: number) => void;
   onAddRoom: () => void;
   onDeleteRoom: (roomNumber: number) => void;
+}
+
+interface CardMetric {
+  top: number;
+  bottom: number;
+  height: number;
+  centerY: number;
+}
+
+interface DragState {
+  fromIndex: number;
+  toIndex: number;
+  dy: number;
+  step: number;
 }
 
 interface FieldConfig {
@@ -61,6 +76,7 @@ export function TenantsView({
   rooms,
   defaultPrice,
   onUpdateRoom,
+  onReorderRooms,
   onAddRoom,
   onDeleteRoom,
 }: TenantsViewProps) {
@@ -69,8 +85,20 @@ export function TenantsView({
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
+  const [dragState, setDragState] = useState<DragState | null>(null);
+
+  const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const dragSessionRef = useRef<{
+    pointerId: number;
+    startY: number;
+    fromIndex: number;
+    toIndex: number;
+    step: number;
+    metrics: CardMetric[];
+  } | null>(null);
 
   const query = searchQuery.trim().toLowerCase();
+  const canReorder = !query && rooms.length > 1;
   const visibleRooms = rooms.filter((room) => {
     if (!query) return true;
     return (
@@ -81,8 +109,97 @@ export function TenantsView({
   });
 
   const toggleRoom = (roomNumber: number) => {
+    if (dragSessionRef.current) return;
     setExpandedRoom((prev) => (prev === roomNumber ? null : roomNumber));
     setPendingDelete(null);
+  };
+
+  const handleDragStart = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    if (!canReorder || e.button > 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const metrics: CardMetric[] = visibleRooms.map((r) => {
+      const el = cardRefs.current[r.room];
+      const rect = el?.getBoundingClientRect();
+      const top = rect?.top ?? 0;
+      const height = rect?.height ?? 0;
+      return {
+        top,
+        bottom: top + height,
+        height,
+        centerY: top + height / 2,
+      };
+    });
+
+    const gap =
+      metrics.length >= 2
+        ? Math.max(0, metrics[1].top - metrics[0].bottom)
+        : 10;
+    const step = (metrics[index]?.height ?? 58) + gap;
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragSessionRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      fromIndex: index,
+      toIndex: index,
+      step,
+      metrics,
+    };
+    setDragState({ fromIndex: index, toIndex: index, dy: 0, step });
+  };
+
+  const handleDragMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const session = dragSessionRef.current;
+    if (!session || e.pointerId !== session.pointerId) return;
+
+    const dy = e.clientY - session.startY;
+    const dragCenterY = session.metrics[session.fromIndex].centerY + dy;
+
+    let nextTo = session.fromIndex;
+    for (let i = 0; i < session.metrics.length; i++) {
+      if (i === session.fromIndex) continue;
+      if (
+        session.fromIndex < i &&
+        dragCenterY > session.metrics[i].centerY
+      ) {
+        nextTo = Math.max(nextTo, i);
+      } else if (
+        session.fromIndex > i &&
+        dragCenterY < session.metrics[i].centerY
+      ) {
+        nextTo = Math.min(nextTo, i);
+      }
+    }
+
+    session.toIndex = nextTo;
+    setDragState({
+      fromIndex: session.fromIndex,
+      toIndex: nextTo,
+      dy,
+      step: session.step,
+    });
+  };
+
+  const handleDragEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const session = dragSessionRef.current;
+    if (!session || e.pointerId !== session.pointerId) return;
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    const { fromIndex, toIndex } = session;
+    dragSessionRef.current = null;
+    setDragState(null);
+
+    if (fromIndex !== toIndex) {
+      onReorderRooms(fromIndex, toIndex);
+    }
   };
 
   return (
@@ -129,48 +246,107 @@ export function TenantsView({
             Không tìm thấy phòng phù hợp.
           </div>
         ) : (
-          visibleRooms.map((room) => {
+          visibleRooms.map((room, index) => {
             const isOpen = expandedRoom === room.room;
             const isConfirmingDelete = pendingDelete === room.room;
+            const isDragging = dragState?.fromIndex === index;
+
+            let offsetY = 0;
+            if (dragState) {
+              if (isDragging) {
+                offsetY = dragState.dy;
+              } else if (
+                dragState.fromIndex < dragState.toIndex &&
+                index > dragState.fromIndex &&
+                index <= dragState.toIndex
+              ) {
+                offsetY = -dragState.step;
+              } else if (
+                dragState.fromIndex > dragState.toIndex &&
+                index < dragState.fromIndex &&
+                index >= dragState.toIndex
+              ) {
+                offsetY = dragState.step;
+              }
+            }
 
             return (
               <div
                 key={room.room}
-                className="overflow-hidden rounded-xl border border-[var(--border-line)] bg-[var(--surface-card)]"
+                ref={(el) => {
+                  cardRefs.current[room.room] = el;
+                }}
+                style={
+                  dragState
+                    ? {
+                        transform: `translate3d(0, ${offsetY}px, 0)`,
+                        transition: isDragging
+                          ? 'none'
+                          : 'transform 180ms cubic-bezier(0.2, 0, 0, 1)',
+                        zIndex: isDragging ? 20 : undefined,
+                      }
+                    : undefined
+                }
+                className={`relative overflow-hidden rounded-xl border bg-[var(--surface-card)] ${
+                  isDragging
+                    ? 'border-[var(--accent)] shadow-xl ring-2 ring-[var(--accent)]/25'
+                    : 'border-[var(--border-line)]'
+                }`}
               >
-                <button
-                  type="button"
-                  onClick={() => toggleRoom(room.room)}
-                  aria-expanded={isOpen}
-                  className="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-[var(--surface-subtle)]/50"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="font-numeric text-base font-semibold text-[var(--text-primary)]">
-                        Phòng {room.room}
-                      </span>
-                      <span aria-hidden="true" className="text-[var(--text-muted)]">
-                        ·
-                      </span>
-                      <span className="truncate text-sm font-medium text-[var(--text-secondary)]">
-                        {room.name || 'Phòng trống'}
-                      </span>
-                    </div>
-                    <div className="font-numeric mt-0.5 text-xs text-[var(--text-muted)]">
-                      Giá phòng {formatNumber(room.rent)}k · {formatNumber(room.people)} người · Điện{' '}
-                      {formatDecimalNumber(room.price ?? defaultPrice)}k/kWh
-                      {room.deposit > 0 ? ` · Cọc ${formatNumber(room.deposit)}k` : ''}
-                      {room.moveIn ? ` · Vào ngày ${room.moveIn}` : ''}
-                    </div>
-                  </div>
+                <div className="flex min-h-[56px] w-full items-center transition-colors hover:bg-[var(--surface-subtle)]/50">
+                  {canReorder && (
+                    <button
+                      type="button"
+                      aria-label={`Kéo để sắp xếp phòng ${room.room}`}
+                      title="Kéo để đổi vị trí"
+                      onPointerDown={(e) => handleDragStart(e, index)}
+                      onPointerMove={handleDragMove}
+                      onPointerUp={handleDragEnd}
+                      onPointerCancel={handleDragEnd}
+                      className={`flex h-14 w-9 shrink-0 touch-none items-center justify-center self-stretch text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] ${
+                        isDragging ? 'cursor-grabbing text-[var(--accent)]' : 'cursor-grab'
+                      }`}
+                    >
+                      <GripVertical className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
 
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${
-                      isOpen ? 'rotate-180' : ''
+                  <button
+                    type="button"
+                    onClick={() => toggleRoom(room.room)}
+                    aria-expanded={isOpen}
+                    className={`flex min-h-[56px] min-w-0 flex-1 cursor-pointer items-center justify-between gap-4 py-3 pr-4 text-left ${
+                      canReorder ? 'pl-1' : 'pl-4'
                     }`}
-                  />
-                </button>
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className="font-numeric text-base font-semibold text-[var(--text-primary)]">
+                          Phòng {room.room}
+                        </span>
+                        <span aria-hidden="true" className="text-[var(--text-muted)]">
+                          ·
+                        </span>
+                        <span className="truncate text-sm font-medium text-[var(--text-secondary)]">
+                          {room.name || 'Phòng trống'}
+                        </span>
+                      </div>
+                      <div className="font-numeric mt-0.5 text-xs text-[var(--text-muted)]">
+                        Giá phòng {formatNumber(room.rent)}k · {formatNumber(room.people)} người · Điện{' '}
+                        {formatDecimalNumber(room.price ?? defaultPrice)}k/kWh
+                        {room.deposit > 0 ? ` · Cọc ${formatNumber(room.deposit)}k` : ''}
+                        {room.moveIn ? ` · Vào ngày ${room.moveIn}` : ''}
+                      </div>
+                    </div>
+
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
 
                 {isOpen && (
                   <div className="border-t border-[var(--border-line)] p-4 sm:p-5">

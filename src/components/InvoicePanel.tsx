@@ -19,21 +19,38 @@ export function InvoicePanel({ room, state }: InvoicePanelProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const qrRef = useRef<HTMLImageElement | null>(null);
 
-  const [qrLoaded, setQrLoaded] = useState(false);
+  const [qrVersion, setQrVersion] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   const [statusTone, setStatusTone] = useState<'normal' | 'warn'>('normal');
   const [fallbackImageUrl, setFallbackImageUrl] = useState<string | null>(null);
   const [showMessageBox, setShowMessageBox] = useState(false);
 
-  // Tải sẵn ảnh mã QR một lần duy nhất
+  const qrSrc = state.qrCode === undefined ? VIETQR_IMAGE_URL : state.qrCode;
+
+  // Tải ảnh mã QR mỗi khi nguồn QR thay đổi hoặc bị xóa
   useEffect(() => {
+    if (!qrSrc) {
+      qrRef.current = null;
+      setQrVersion((v) => v + 1);
+      return;
+    }
+    let cancelled = false;
     const img = new Image();
     img.onload = () => {
+      if (cancelled) return;
       qrRef.current = img;
-      setQrLoaded(true);
+      setQrVersion((v) => v + 1);
     };
-    img.src = VIETQR_IMAGE_URL;
-  }, []);
+    img.onerror = () => {
+      if (cancelled) return;
+      qrRef.current = null;
+      setQrVersion((v) => v + 1);
+    };
+    img.src = qrSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [qrSrc]);
 
   // Vẽ lại hóa đơn mỗi khi dữ liệu phòng, cài đặt hoặc ảnh QR thay đổi
   useEffect(() => {
@@ -41,7 +58,7 @@ export function InvoicePanel({ room, state }: InvoicePanelProps) {
     drawInvoiceCanvas(canvasRef.current, room, state, qrRef.current);
     setFallbackImageUrl(null);
     setStatusMessage('');
-  }, [room, state, qrLoaded]);
+  }, [room, state, qrVersion]);
 
   const messageText = buildZaloMessage(room, state);
   const valid = isMeterValid(room);

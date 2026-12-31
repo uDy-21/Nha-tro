@@ -51,6 +51,11 @@ export default function App() {
       ? Math.min(viewIndex, book.months.length - 1)
       : findFirstOpenMonthIndex(book);
   const currentState = book.months[activeMonthIndex];
+  const houseName = (currentState.houseName ?? '').trim() || 'Phòng trọ B65';
+
+  useEffect(() => {
+    document.title = houseName;
+  }, [houseName]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -140,13 +145,44 @@ export default function App() {
     setSelectedIndex((prev) => Math.max(0, prev - 1));
   };
 
-  const handleUpdateBank = (
-    patch: Pick<Partial<RentalState>, 'owner' | 'acc' | 'bank'>
+  const handleReorderRooms = (fromIndex: number, toIndex: number) => {
+    commitBook(
+      (prev) => ({
+        months: prev.months.map((month, idx) => {
+          if (idx !== activeMonthIndex) return month;
+          const nextRooms = [...month.rooms];
+          const [moved] = nextRooms.splice(fromIndex, 1);
+          if (!moved) return month;
+          nextRooms.splice(toIndex, 0, moved);
+          return { ...month, rooms: nextRooms };
+        }),
+      }),
+      { syncTenantsFrom: activeMonthIndex }
+    );
+    setSelectedIndex((prev) => {
+      if (prev === fromIndex) return toIndex;
+      if (fromIndex < prev && prev <= toIndex) return prev - 1;
+      if (toIndex <= prev && prev < fromIndex) return prev + 1;
+      return prev;
+    });
+  };
+
+  const handleSaveGeneral = (
+    patch: Pick<RentalState, 'houseName' | 'owner' | 'acc' | 'bank'>
   ) => {
     setBook((prev) => ({
       months: prev.months.map((month) => ({
         ...month,
         ...patch,
+      })),
+    }));
+  };
+
+  const handleUpdateQrCode = (qrCode: string) => {
+    setBook((prev) => ({
+      months: prev.months.map((month) => ({
+        ...month,
+        qrCode,
       })),
     }));
   };
@@ -198,6 +234,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--text-primary)]">
       <TopBar
+        houseName={houseName}
         activeTab={activeTab}
         onChangeTab={setActiveTab}
         theme={theme}
@@ -231,6 +268,7 @@ export default function App() {
             rooms={currentState.rooms}
             defaultPrice={currentState.price}
             onUpdateRoom={handleUpdateRoom}
+            onReorderRooms={handleReorderRooms}
             onAddRoom={handleAddRoom}
             onDeleteRoom={handleDeleteRoom}
           />
@@ -240,7 +278,8 @@ export default function App() {
           <SettingsView
             state={currentState}
             book={book}
-            onUpdateBank={handleUpdateBank}
+            onSaveGeneral={handleSaveGeneral}
+            onUpdateQrCode={handleUpdateQrCode}
             onRestoreBook={handleRestoreBook}
             onResetDefault={handleResetDefault}
           />

@@ -2,6 +2,7 @@ import { Moon, Sun } from 'lucide-react';
 import type { ActiveTab, ThemeMode } from '../types/rental';
 
 interface TopBarProps {
+  houseName: string;
   activeTab: ActiveTab;
   onChangeTab: (tab: ActiveTab) => void;
   theme: ThemeMode;
@@ -19,6 +20,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
  * [Tên nhà trọ] — [3 mục chính] — [Đổi giao diện Sáng / Tối]
  */
 export function TopBar({
+  houseName,
   activeTab,
   onChangeTab,
   theme,
@@ -33,7 +35,7 @@ export function TopBar({
           onClick={() => onChangeTab('bill')}
           className="cursor-pointer whitespace-nowrap shrink-0 text-left text-lg font-bold tracking-tight text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded"
         >
-          Phòng trọ B65
+          {houseName}
         </button>
 
         {/* Khu vực 2: Điều hướng chính */}

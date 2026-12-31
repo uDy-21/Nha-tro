@@ -56,6 +56,8 @@ export interface Room {
 
 /** Dữ liệu của một tháng trong sổ */
 export interface RentalState {
+  /** Tên nhà trọ hiển thị trên thanh tiêu đề */
+  houseName?: string;
   /** Tháng đang tính tiền (1–12) */
   m: number;
   /** Năm đang tính tiền */
@@ -68,6 +70,8 @@ export interface RentalState {
   acc: string;
   /** Tên ngân hàng */
   bank: string;
+  /** Ảnh mã QR tùy chỉnh (undefined: mặc định, "": đã xóa, data URL: ảnh tải lên) */
+  qrCode?: string;
   /** Danh sách các phòng */
   rooms: Room[];
   /** Đã chốt tháng hay chưa (chốt rồi sẽ khóa sửa & chuyển số cũ/nợ sang tháng sau) */
