@@ -1,0 +1,6 @@
+{
+  "name": "Tính tiền trọ B65",
+  "description": "Ứng dụng tính tiền phòng trọ hàng tháng cho nhà trọ B65: nhập số điện mới, xem hóa đơn kèm mã QR, sao chép ảnh hoặc tin nhắn gửi khách và chốt sang tháng mới.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

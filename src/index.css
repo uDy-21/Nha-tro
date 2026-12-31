@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Bảng màu kế thừa từ thiết kế gốc Phòng trọ B65:
+ * Nền trung tính pha xanh xám rất nhẹ, điểm nhấn xanh lá rừng sâu (#17684a)
+ * và cam đất cảnh báo (#b3421c), có đầy đủ chế độ Sáng / Tối.
+ */
+:root {
+  color-scheme: light;
+  --surface-canvas: #f4f5f2;
+  --surface-card: #ffffff;
+  --surface-subtle: #ebeee9;
+  --surface-active: #eef5f2;
+  --text-primary: #1c211d;
+  --text-secondary: #566059;
+  --text-muted: #667069;
+  --border-line: #d9ddd6;
+  --border-strong: #c3c9bf;
+  --accent: #17684a;
+  --accent-hover: #12553c;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e6f2ed;
+  --warning: #b3421c;
+  --warning-soft: #fbeee9;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface-canvas: #141714;
+  --surface-card: #1d221e;
+  --surface-subtle: #252b26;
+  --surface-active: #1f3029;
+  --text-primary: #e8ece8;
+  --text-secondary: #b2bcb5;
+  --text-muted: #98a39b;
+  --border-line: #323a34;
+  --border-strong: #434d46;
+  --accent: #63c79e;
+  --accent-hover: #7ad3af;
+  --accent-contrast: #09231a;
+  --accent-soft: #1a3328;
+  --warning: #f08a62;
+  --warning-soft: #36221b;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    padding-top: env(safe-area-inset-top, 0);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  /* Bỏ mũi tên tăng giảm mặc định của ô nhập số để gọn gàng hơn */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chuyển động nhẹ, tôn trọng tùy chọn giảm chuyển động của hệ điều hành */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
