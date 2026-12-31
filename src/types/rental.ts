@@ -95,8 +95,8 @@ export interface BillingSummary {
   monthDue: number;
   rentTotal: number;
   electricTotal: number;
-  waterWifiTotal: number;
-  extraTotal: number;
+  waterTotal: number;
+  wifiTotal: number;
   paid: number;
   remaining: number;
   waitingCount: number;

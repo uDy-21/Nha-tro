@@ -139,19 +139,17 @@ export function SummaryStrip({
               </span>
             </div>
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[var(--text-secondary)]">Nước & Wifi</span>
+              <span className="text-[var(--text-secondary)]">Nước</span>
               <span className="text-[var(--text-primary)]">
-                {formatVnd(summary.waterWifiTotal)}
+                {formatVnd(summary.waterTotal)}
               </span>
             </div>
-            {summary.extraTotal !== 0 && (
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[var(--text-secondary)]">Phát sinh</span>
-                <span className="text-[var(--text-primary)]">
-                  {formatVnd(summary.extraTotal)}
-                </span>
-              </div>
-            )}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[var(--text-secondary)]">Wifi</span>
+              <span className="text-[var(--text-primary)]">
+                {formatVnd(summary.wifiTotal)}
+              </span>
+            </div>
           </div>
         </div>
 

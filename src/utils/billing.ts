@@ -225,8 +225,8 @@ export function calcBillingSummary(state: RentalState): BillingSummary {
   let monthDue = 0;
   let rentTotal = 0;
   let electricTotal = 0;
-  let waterWifiTotal = 0;
-  let extraTotal = 0;
+  let waterTotal = 0;
+  let wifiTotal = 0;
   let paid = 0;
   let waitingCount = 0;
   let validCount = 0;
@@ -240,18 +240,19 @@ export function calcBillingSummary(state: RentalState): BillingSummary {
     }
     const roomRent = Number(room.rent);
     const roomElec = calcElectricityCost(room, state.price);
-    const roomWaterWifi = Number(room.water) + Number(room.wifi);
+    const roomWater = Number(room.water);
+    const roomWifi = Number(room.wifi);
     const roomExtra = Number(room.extra) + Number(room.adj);
     const roomDebt = Number(room.debt);
-    const roomMonthDue = roomRent + roomElec + roomWaterWifi + roomExtra;
+    const roomMonthDue = roomRent + roomElec + roomWater + roomWifi + roomExtra;
     const roomTotal = roomMonthDue + roomDebt;
     const roomPaid = Number(room.paid);
 
     validCount++;
     rentTotal += roomRent;
     electricTotal += roomElec;
-    waterWifiTotal += roomWaterWifi;
-    extraTotal += roomExtra;
+    waterTotal += roomWater;
+    wifiTotal += roomWifi;
     debtDue += roomDebt;
     monthDue += roomMonthDue;
     due += roomTotal;
@@ -269,8 +270,8 @@ export function calcBillingSummary(state: RentalState): BillingSummary {
     monthDue,
     rentTotal,
     electricTotal,
-    waterWifiTotal,
-    extraTotal,
+    waterTotal,
+    wifiTotal,
     paid,
     remaining: due - paid,
     waitingCount,
