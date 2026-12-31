@@ -16,8 +16,31 @@ interface TextOptions {
   maxWidth?: number;
 }
 
+/** Ngắt dòng văn bản theo độ rộng tối đa để ghi chú dài không bị nén chữ */
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.trim().split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
 /**
- * Vẽ hóa đơn tiền trọ ra thẻ Canvas (kích thước 900×1290px sắc nét để gửi Zalo).
+ * Vẽ hóa đơn tiền trọ ra thẻ Canvas (rộng 900px sắc nét để gửi Zalo).
  */
 export function drawInvoiceCanvas(
   canvas: HTMLCanvasElement,
@@ -28,8 +51,23 @@ export function drawInvoiceCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const noteText = (room.note ?? '').trim();
+  const valid = isMeterValid(room);
+  const noteMaxWidth = 684;
+  const noteLineHeight = 34;
+
+  // Đo trước số dòng ghi chú để tự động nới chiều cao canvas trước khi vẽ
+  let noteLines: string[] = [];
+  if (valid && noteText) {
+    ctx.font = '24px "Be Vietnam Pro", Arial, sans-serif';
+    noteLines = wrapCanvasText(ctx, noteText, noteMaxWidth);
+  }
+  const extraOffset =
+    noteLines.length > 0 ? 48 + (noteLines.length - 1) * noteLineHeight : 0;
+
+  const canvasHeight = 1290 + extraOffset;
   canvas.width = 900;
-  canvas.height = 1290;
+  canvas.height = canvasHeight;
 
   const drawText = (
     text: string,
@@ -52,7 +90,7 @@ export function drawInvoiceCanvas(
 
   // Nền giấy trắng sạch
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 900, 1290);
+  ctx.fillRect(0, 0, 900, canvasHeight);
 
   // Dải tiêu đề trên cùng thanh lịch
   ctx.fillStyle = '#17684a';
@@ -84,7 +122,7 @@ export function drawInvoiceCanvas(
   drawLine(232, '#17684a', 2);
 
   // Cảnh báo nếu chưa có số điện hợp lệ
-  if (!isMeterValid(room)) {
+  if (!valid) {
     drawText('Chưa có số điện mới hợp lệ', 450, 440, {
       bold: true,
       size: 32,
@@ -133,44 +171,59 @@ export function drawInvoiceCanvas(
   // Phần tổng kết
   const subtotal = calcMonthSubtotal(room, state.price);
   const total = calcRoomTotal(room, state.price);
-  const noteSuffix = room.note ? ` (${room.note})` : '';
-  const summaryRows: Array<{ label: string; value: number; isTotal?: boolean }> = [
+  const summaryRows: Array<{ label: string; value: number }> = [
     { label: 'Còn thiếu tháng trước', value: Number(room.debt) },
-    { label: `Tăng giảm${noteSuffix}`, value: Number(room.adj) },
+    { label: 'Tăng giảm', value: Number(room.adj) },
     { label: 'Phải trả tháng này', value: subtotal },
-    { label: 'TỔNG CỘNG', value: total, isTotal: true },
   ];
 
   summaryRows.forEach((row, index) => {
     const rowY = 628 + index * 48;
-    if (row.isTotal) {
-      ctx.fillStyle = '#f0f6f3';
-      ctx.fillRect(48, rowY - 38, 804, 56);
-      drawText(row.label, 64, rowY, {
-        bold: true,
-        size: 32,
-        color: '#17684a',
-      });
-      drawText(`${formatNumber(row.value * 1000)} đ`, 836, rowY, {
-        bold: true,
-        size: 34,
-        align: 'right',
-        color: '#17684a',
-      });
-    } else {
-      drawText(row.label, 48, rowY, {
-        size: 26,
-        color: '#3b433e',
-        maxWidth: 620,
-      });
-      drawText(`${formatNumber(row.value * 1000)} đ`, 852, rowY, {
-        size: 26,
-        align: 'right',
-      });
-    }
+    drawText(row.label, 48, rowY, {
+      size: 26,
+      color: '#3b433e',
+      maxWidth: 620,
+    });
+    drawText(`${formatNumber(row.value * 1000)} đ`, 852, rowY, {
+      size: 26,
+      align: 'right',
+    });
   });
 
-  drawLine(808);
+  // Mục ghi chú ngay dưới "Phải trả tháng này" (chỉ hiện khi có nội dung)
+  if (noteLines.length > 0) {
+    const noteStartY = 628 + 3 * 48;
+    drawText('Ghi chú:', 48, noteStartY, {
+      size: 24,
+      bold: true,
+      color: '#4e5851',
+    });
+    noteLines.forEach((line, lineIdx) => {
+      drawText(line, 168, noteStartY + lineIdx * noteLineHeight, {
+        size: 24,
+        color: '#3b433e',
+        maxWidth: noteMaxWidth,
+      });
+    });
+  }
+
+  // Dòng TỔNG CỘNG
+  const totalY = 628 + 3 * 48 + extraOffset;
+  ctx.fillStyle = '#f0f6f3';
+  ctx.fillRect(48, totalY - 38, 804, 56);
+  drawText('TỔNG CỘNG', 64, totalY, {
+    bold: true,
+    size: 32,
+    color: '#17684a',
+  });
+  drawText(`${formatNumber(total * 1000)} đ`, 836, totalY, {
+    bold: true,
+    size: 34,
+    align: 'right',
+    color: '#17684a',
+  });
+
+  drawLine(808 + extraOffset);
 
   // Thông tin chuyển khoản & mã QR
   const bankDetails = [
@@ -179,7 +232,7 @@ export function drawInvoiceCanvas(
     `Ngân hàng: ${state.bank}`,
   ];
   bankDetails.forEach((line, index) => {
-    drawText(line, 48, 862 + index * 46, {
+    drawText(line, 48, 862 + extraOffset + index * 46, {
       size: 25,
       bold: index === 1,
       color: '#1c211d',
@@ -188,16 +241,16 @@ export function drawInvoiceCanvas(
   });
 
   if (qrImage && qrImage.complete && qrImage.naturalWidth > 0) {
-    ctx.drawImage(qrImage, 566, 824, 286, 308);
+    ctx.drawImage(qrImage, 566, 824 + extraOffset, 286, 308);
   }
 
   // Chữ ký cuối phiếu
-  drawText('Quản lý trọ', 200, 1152, {
+  drawText('Quản lý trọ', 200, 1152 + extraOffset, {
     size: 24,
     align: 'center',
     color: '#5a645d',
   });
-  drawText('Đại diện thuê', 709, 1152, {
+  drawText('Đại diện thuê', 709, 1152 + extraOffset, {
     size: 24,
     align: 'center',
     color: '#5a645d',
